@@ -1,0 +1,17 @@
+[build]
+  # 빌드 명령어 (정적 사이트이므로 빌드 불필요)
+  command = "echo 'No build needed'"
+  
+  # 배포할 디렉토리 (루트 디렉토리)
+  publish = "."
+
+[[redirects]]
+  # SPA 라우팅을 위한 리다이렉트 (필요시)
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[build.environment]
+  # Node.js 버전 (필요시)
+  NODE_VERSION = "18"
+
