@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>차트 페이지</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: #f8fafc;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #1e293b;
+            margin-bottom: 30px;
+        }
+
+        .header-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .export-button {
+            background-color: #10b981;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+        }
+
+        .export-button:hover {
+            background-color: #059669;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(16, 185, 129, 0.3);
+        }
+
+        .export-button:active {
+            transform: translateY(0);
+        }
+
+        .charts-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-direction: row;
+        }
+
+        .chart-wrapper {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.1);
+            flex: 1;
+            min-width: 400px;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-header {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .chart-title {
+            text-align: center;
+            color: #6366f1;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .checkbox-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #6366f1;
+        }
+
+        .checkbox-item label {
+            color: #475569;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .checkbox-item:hover label {
+            color: #6366f1;
+        }
+
+        .control-button {
+            background-color: #6366f1;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(99, 102, 241, 0.2);
+        }
+
+        .control-button:hover {
+            background-color: #4f46e5;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(99, 102, 241, 0.3);
+        }
+
+        .control-button:active {
+            transform: translateY(0);
+        }
+
+        .control-button.paused {
+            background-color: #06b6d4;
+        }
+
+        .control-button.paused:hover {
+            background-color: #0891b2;
+        }
+
+        .control-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        .chart-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex: 1;
+            min-height: 300px;
+            padding: 20px;
+        }
+
+        canvas {
+            max-width: 100%;
+            height: auto;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border-radius: 8px;
+            margin: 10px;
+            background-color: rgba(255, 255, 255, 0.5);
+        }
+
+        /* 모바일 및 태블릿 (768px 이하) */
+        @media (max-width: 768px) {
+            .charts-container {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .chart-wrapper {
+                max-width: 100%;
+                min-width: 100%;
+                width: 100%;
+            }
+
+            body {
+                padding: 10px;
+            }
+
+            .chart-wrapper {
+                padding: 15px;
+            }
+        }
+
+        /* 작은 노트북 (769px ~ 1024px) */
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .charts-container {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+
+            .chart-wrapper {
+                flex: 1 1 calc(50% - 10px);
+                min-width: calc(50% - 10px);
+                max-width: calc(50% - 10px);
+            }
+        }
+
+        /* 큰 노트북 및 데스크톱 (1025px 이상) */
+        @media (min-width: 1025px) {
+            .charts-container {
+                flex-direction: row;
+            }
+
+            .chart-wrapper {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>차트 대시보드</h1>
+        <div class="header-controls">
+            <button class="control-button" id="toggleUpdateButton">일시중지</button>
+            <button class="export-button" id="exportButton">PNG로 내보내기</button>
+        </div>
+        <div class="charts-container">
+            <div class="chart-wrapper">
+                <div class="chart-header">
+                    <div class="chart-title">카테고리별 판매량 및 누적 합계</div>
+                    <div class="checkbox-container">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="checkboxBar" checked>
+                            <label for="checkboxBar">카테고리별 판매</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="checkboxLine" checked>
+                            <label for="checkboxLine">누적 합계</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chart1"></canvas>
+                </div>
+            </div>
+            <div class="chart-wrapper">
+                <div class="chart-title">매장별 판매량</div>
+                <div class="chart-container">
+                    <canvas id="chart2"></canvas>
+                </div>
+            </div>
+            <div class="chart-wrapper">
+                <div class="chart-title">카테고리별 시장 점유율</div>
+                <div class="chart-container">
+                    <canvas id="chart3"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CSV 데이터 파싱 및 분석
+        let csvData = [];
+        let categoryData = {};
+        let storeData = {};
+        
+        // CSV 라인 파싱 함수 (따옴표 처리)
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            
+            return result;
+        }
+        
+        // CSV 데이터 파싱 함수
+        function parseCSVData(text) {
+            csvData = [];
+            categoryData = {};
+            storeData = {};
+            
+            const lines = text.split(/\r?\n/);
+            
+            // 헤더 제외하고 데이터 파싱
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                
+                const columns = parseCSVLine(line);
+                if (columns.length >= 8) {
+                    const row = {
+                        date: columns[0],
+                        seq: columns[1],
+                        storeCode: columns[2],
+                        storeName: columns[3],
+                        categoryCode: columns[4],
+                        categoryName: columns[5],
+                        productCode: columns[6],
+                        productName: columns[7]
+                    };
+                    csvData.push(row);
+                    
+                    // 카테고리별 집계
+                    const catName = row.categoryName || '기타';
+                    categoryData[catName] = (categoryData[catName] || 0) + 1;
+                    
+                    // 매장별 집계
+                    const storeName = row.storeName || '기타';
+                    storeData[storeName] = (storeData[storeName] || 0) + 1;
+                }
+            }
+            
+            console.log('CSV 데이터 파싱 완료:', csvData.length, '건');
+            console.log('카테고리 수:', Object.keys(categoryData).length);
+            console.log('매장 수:', Object.keys(storeData).length);
+            
+            // 데이터 분석 완료 후 차트 업데이트
+            updateChartsFromCSV();
+        }
+        
+        // CSV 파일 로드 및 파싱 (인코딩 처리)
+        async function loadCSVData() {
+            try {
+                // UTF-8로 변환된 파일 우선 사용, 없으면 원본 파일 사용
+                let response = await fetch('ETC_R1_05_02_847010_utf8.csv').catch(() => null);
+                if (!response || !response.ok) {
+                    response = await fetch('ETC_R1_05_02_847010.csv');
+                }
+                const arrayBuffer = await response.arrayBuffer();
+                
+                // 여러 인코딩 시도
+                const encodings = ['EUC-KR', 'euc-kr', 'UTF-8', 'utf-8', 'CP949', 'cp949'];
+                let text = '';
+                let success = false;
+                
+                for (const encoding of encodings) {
+                    try {
+                        const decoder = new TextDecoder(encoding);
+                        text = decoder.decode(arrayBuffer);
+                        
+                        // 한글이 제대로 표시되는지 확인
+                        if (text.match(/[가-힣]/) || text.includes('매장') || text.includes('카테고리')) {
+                            console.log('인코딩 성공:', encoding);
+                            success = true;
+                            break;
+                        }
+                    } catch (e) {
+                        console.log('인코딩 시도 실패:', encoding, e);
+                        continue;
+                    }
+                }
+                
+                if (!success) {
+                    // 기본 UTF-8로 시도
+                    text = new TextDecoder('utf-8').decode(arrayBuffer);
+                }
+                
+                parseCSVData(text);
+            } catch (error) {
+                console.error('CSV 파일 로드 오류:', error);
+                // 오류 발생 시 기본 데이터 사용
+                initializeDefaultData();
+            }
+        }
+        
+        // 파일 업로드 기능 초기화
+        function initializeFileUpload() {
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept = '.csv';
+            fileInput.style.display = 'none';
+            fileInput.id = 'csvFileInput';
+            document.body.appendChild(fileInput);
+            
+            const uploadButton = document.createElement('button');
+            uploadButton.className = 'export-button';
+            uploadButton.textContent = 'CSV 파일 업로드';
+            uploadButton.style.marginLeft = '10px';
+            uploadButton.addEventListener('click', () => fileInput.click());
+            
+            fileInput.addEventListener('change', async function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                uploadButton.disabled = true;
+                uploadButton.textContent = '로딩 중...';
+                
+                // ArrayBuffer로 읽어서 여러 인코딩 시도
+                const reader = new FileReader();
+                reader.onload = async function(e) {
+                    const arrayBuffer = e.target.result;
+                    
+                    // 여러 인코딩 시도
+                    const encodings = ['UTF-8', 'utf-8', 'EUC-KR', 'euc-kr', 'CP949', 'cp949'];
+                    let text = '';
+                    let success = false;
+                    
+                    for (const encoding of encodings) {
+                        try {
+                            const decoder = new TextDecoder(encoding);
+                            text = decoder.decode(arrayBuffer);
+                            
+                            // 한글이 제대로 표시되는지 확인
+                            if (text.match(/[가-힣]/) || text.includes('매장') || text.includes('카테고리') || text.includes('상품')) {
+                                console.log('인코딩 성공:', encoding);
+                                success = true;
+                                break;
+                            }
+                        } catch (err) {
+                            console.log('인코딩 시도 실패:', encoding);
+                            continue;
+                        }
+                    }
+                    
+                    if (!success) {
+                        // 기본 UTF-8로 시도
+                        try {
+                            const decoder = new TextDecoder('utf-8');
+                            text = decoder.decode(arrayBuffer);
+                        } catch (err) {
+                            // 텍스트로 직접 읽기 시도
+                            const textReader = new FileReader();
+                            textReader.onload = function(e) {
+                                parseCSVData(e.target.result);
+                                uploadButton.disabled = false;
+                                uploadButton.textContent = 'CSV 파일 업로드';
+                            };
+                            textReader.readAsText(file, 'UTF-8');
+                            return;
+                        }
+                    }
+                    
+                    parseCSVData(text);
+                    uploadButton.disabled = false;
+                    uploadButton.textContent = 'CSV 파일 업로드';
+                };
+                
+                reader.onerror = function() {
+                    console.error('파일 읽기 오류');
+                    uploadButton.disabled = false;
+                    uploadButton.textContent = 'CSV 파일 업로드';
+                };
+                
+                // ArrayBuffer로 읽기
+                reader.readAsArrayBuffer(file);
+            });
+            
+            const headerControls = document.querySelector('.header-controls');
+            if (headerControls) {
+                headerControls.appendChild(uploadButton);
+            }
+        }
+        
+        // CSV 데이터 기반 차트 업데이트
+        function updateChartsFromCSV() {
+            // 카테고리별 판매량 (상위 5개)
+            const sortedCategories = Object.entries(categoryData)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5);
+            
+            // 매장별 판매량 (상위 5개)
+            const sortedStores = Object.entries(storeData)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5);
+            
+            // 차트 1: 카테고리별 판매량
+            const categoryLabels = sortedCategories.map(item => item[0].substring(0, 10));
+            const categoryValues = sortedCategories.map(item => item[1]);
+            
+            chart1.data.labels = categoryLabels;
+            chart1.data.datasets[0].data = categoryValues;
+            chart1.data.datasets[0].label = '카테고리별 판매량';
+            
+            // 누적 합계 계산
+            const cumulativeSum = calculateCumulativeSum(categoryValues);
+            chart1.data.datasets[1].data = cumulativeSum;
+            chart1.update();
+            
+            // 차트 2: 매장별 판매량
+            const storeLabels = sortedStores.map(item => item[0].substring(0, 10));
+            const storeValues = sortedStores.map(item => item[1]);
+            
+            chart2.data.labels = storeLabels;
+            chart2.data.datasets[0].data = storeValues;
+            chart2.data.datasets[0].label = '매장별 판매량';
+            chart2.update();
+            
+            // 차트 3: 시장 점유율 (카테고리별)
+            const totalCategorySales = Object.values(categoryData).reduce((a, b) => a + b, 0);
+            const topCategories = Object.entries(categoryData)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5);
+            
+            const otherSales = totalCategorySales - topCategories.reduce((sum, item) => sum + item[1], 0);
+            
+            const chart3Labels = topCategories.map(item => item[0].substring(0, 8)).concat(['기타']);
+            const chart3Data = topCategories.map(item => 
+                Math.round((item[1] / totalCategorySales) * 100)
+            ).concat([Math.round((otherSales / totalCategorySales) * 100)]);
+            
+            // 동적으로 색상 생성
+            const colorCount = chart3Labels.length;
+            const colors = generateColors(colorCount);
+            
+            chart3.data.labels = chart3Labels;
+            chart3.data.datasets[0].data = chart3Data;
+            chart3.data.datasets[0].backgroundColor = colors.bgColors;
+            chart3.data.datasets[0].borderColor = colors.borderColors;
+            chart3.data.datasets[0].hoverOffset = 8;
+            chart3.data.datasets[0].borderWidth = 2.5;
+            chart3.update();
+        }
+        
+        // 기본 데이터 초기화
+        function initializeDefaultData() {
+            monthlySales = [120, 150, 180, 200, 170, 220, 250, 230, 280, 300, 270, 320];
+            months = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'];
+        }
+        
+        // 월별 판매 데이터 (동적으로 관리)
+        let monthlySales = [120, 150, 180, 200, 170, 220, 250, 230, 280, 300, 270, 320];
+        let months = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'];
+        
+        // 실시간 판매 데이터 (차트 2용)
+        let realtimeSales = [];
+        let realtimeLabels = [];
+        let monthCounter = 13; // 다음 달 번호
+        
+        // 누적 합계 계산 함수
+        function calculateCumulativeSum(sales) {
+            const cumulative = [];
+            let sum = 0;
+            sales.forEach(sale => {
+                sum += sale;
+                cumulative.push(sum);
+            });
+            return cumulative;
+        }
+        
+        // 차트 업데이트 함수
+        function updateCharts() {
+            // 누적 합계 재계산
+            const cumulativeSum = calculateCumulativeSum(monthlySales);
+            
+            // 차트 1 업데이트
+            chart1.data.labels = months;
+            chart1.data.datasets[0].data = monthlySales;
+            chart1.data.datasets[1].data = cumulativeSum;
+            chart1.update('none'); // 애니메이션 없이 업데이트
+            
+            // 차트 2 업데이트 (실시간 판매 추이)
+            chart2.data.labels = realtimeLabels;
+            chart2.data.datasets[0].data = realtimeSales;
+            chart2.update('none');
+        }
+
+        // 초기 누적 합계 계산
+        let cumulativeSum = calculateCumulativeSum(monthlySales);
+        
+        // 복합 차트 생성 (막대 + 선)
+        const ctx1 = document.getElementById('chart1').getContext('2d');
+        const chart1 = new Chart(ctx1, {
+            type: 'bar',
+            data: {
+                labels: months,
+                datasets: [
+                    {
+                        label: '월별 판매',
+                        type: 'bar',
+                        data: monthlySales,
+                        backgroundColor: 'rgba(99, 102, 241, 0.7)',
+                        borderColor: 'rgba(99, 102, 241, 1)',
+                        borderWidth: 2,
+                        borderRadius: 6,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: '누적 합계',
+                        type: 'line',
+                        data: cumulativeSum,
+                        backgroundColor: 'rgba(6, 182, 212, 0)',
+                        borderColor: 'rgba(6, 182, 212, 1)',
+                        borderWidth: 3,
+                        fill: false,
+                        tension: 0.4,
+                        pointBackgroundColor: 'rgba(6, 182, 212, 1)',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        labels: {
+                            color: '#475569',
+                            font: {
+                                size: 12,
+                                weight: '500'
+                            },
+                            padding: 15,
+                            usePointStyle: true
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                        titleColor: '#fff',
+                        bodyColor: '#fff',
+                        borderColor: 'rgba(99, 102, 241, 0.5)',
+                        borderWidth: 1,
+                        padding: 12,
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                label += context.parsed.y.toLocaleString() + '건';
+                                return label;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            color: '#64748b'
+                        },
+                        grid: {
+                            color: 'rgba(99, 102, 241, 0.1)'
+                        }
+                    },
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: {
+                            display: true,
+                            text: '판매량 (건수)',
+                            color: '#6366f1',
+                            font: {
+                                weight: '600'
+                            }
+                        },
+                        ticks: {
+                            color: '#6366f1'
+                        },
+                        grid: {
+                            color: 'rgba(99, 102, 241, 0.1)'
+                        }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: {
+                            display: true,
+                            text: '누적 합계 (원)',
+                            color: '#06b6d4',
+                            font: {
+                                weight: '600'
+                            }
+                        },
+                        ticks: {
+                            color: '#06b6d4'
+                        },
+                        grid: {
+                            drawOnChartArea: false
+                        }
+                    }
+                }
+            }
+        });
+
+        // 데이터셋 체크박스 기능
+        const checkboxBar = document.getElementById('checkboxBar');
+        const checkboxLine = document.getElementById('checkboxLine');
+
+        // 월별 판매 (막대) 체크박스
+        checkboxBar.addEventListener('change', function() {
+            chart1.setDatasetVisibility(0, this.checked);
+            chart1.update();
+        });
+
+        // 누적 합계 (선) 체크박스
+        checkboxLine.addEventListener('change', function() {
+            chart1.setDatasetVisibility(1, this.checked);
+            chart1.update();
+        });
+
+        // 실시간 판매 추이 차트 생성 (차트 2)
+        const ctx2 = document.getElementById('chart2').getContext('2d');
+        const chart2 = new Chart(ctx2, {
+            type: 'line',
+            data: {
+                labels: realtimeLabels,
+                datasets: [
+                    {
+                        label: '실시간 판매',
+                        data: realtimeSales,
+                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                        borderColor: 'rgba(99, 102, 241, 1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: 'rgba(99, 102, 241, 1)',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        labels: {
+                            color: '#475569',
+                            font: {
+                                size: 12,
+                                weight: '500'
+                            },
+                            padding: 15,
+                            usePointStyle: true
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                        titleColor: '#fff',
+                        bodyColor: '#fff',
+                        borderColor: 'rgba(99, 102, 241, 0.5)',
+                        borderWidth: 1,
+                        padding: 12,
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                label += context.parsed.y.toLocaleString() + '건';
+                                return label;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            color: '#64748b'
+                        },
+                        grid: {
+                            color: 'rgba(99, 102, 241, 0.1)'
+                        }
+                    },
+                    y: {
+                        ticks: {
+                            color: '#6366f1'
+                        },
+                        grid: {
+                            color: 'rgba(99, 102, 241, 0.1)'
+                        },
+                        title: {
+                            display: true,
+                            text: '판매량 (건수)',
+                            color: '#6366f1',
+                            font: {
+                                weight: '600'
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 브랜드 팔레트 색상 배열 (인디고, 시안 계열 중심의 다양한 색상)
+        const brandPalette = {
+            colors: [
+                'rgba(99, 102, 241, 0.9)',     // 인디고 (주 색상) - 진한
+                'rgba(6, 182, 212, 0.9)',      // 시안 (보조 색상) - 밝은
+                'rgba(139, 92, 246, 0.9)',     // 보라 - 부드러운
+                'rgba(59, 130, 246, 0.9)',     // 파란색 - 선명한
+                'rgba(14, 165, 233, 0.9)',    // 스카이 블루 - 밝은
+                'rgba(79, 70, 229, 0.9)',     // 진한 인디고 - 깊은
+                'rgba(20, 184, 166, 0.9)',    // 틸 (청록) - 신선한
+                'rgba(168, 85, 247, 0.9)',    // 보라빛 - 따뜻한
+                'rgba(34, 197, 94, 0.9)',     // 에메랄드 그린 - 자연스러운
+                'rgba(236, 72, 153, 0.9)',    // 핑크 - 생동감 있는
+                'rgba(251, 146, 60, 0.9)',    // 오렌지 - 따뜻한
+                'rgba(234, 179, 8, 0.9)',     // 옐로우 - 밝은
+                'rgba(124, 58, 237, 0.9)',    // 보라빛 인디고
+                'rgba(37, 99, 235, 0.9)',     // 진한 파란색
+                'rgba(8, 145, 178, 0.9)',     // 진한 시안
+                'rgba(16, 185, 129, 0.9)',    // 그린
+                'rgba(245, 101, 101, 0.9)',   // 코랄 레드
+                'rgba(251, 191, 36, 0.9)'     // 골드
+            ],
+            borders: [
+                'rgba(99, 102, 241, 1)',
+                'rgba(6, 182, 212, 1)',
+                'rgba(139, 92, 246, 1)',
+                'rgba(59, 130, 246, 1)',
+                'rgba(14, 165, 233, 1)',
+                'rgba(79, 70, 229, 1)',
+                'rgba(20, 184, 166, 1)',
+                'rgba(168, 85, 247, 1)',
+                'rgba(34, 197, 94, 1)',
+                'rgba(236, 72, 153, 1)',
+                'rgba(251, 146, 60, 1)',
+                'rgba(234, 179, 8, 1)',
+                'rgba(124, 58, 237, 1)',
+                'rgba(37, 99, 235, 1)',
+                'rgba(8, 145, 178, 1)',
+                'rgba(16, 185, 129, 1)',
+                'rgba(245, 101, 101, 1)',
+                'rgba(251, 191, 36, 1)'
+            ]
+        };
+        
+        // 동적으로 색상 배열 생성 함수
+        function generateColors(count) {
+            const bgColors = [];
+            const borderColors = [];
+            
+            for (let i = 0; i < count; i++) {
+                const colorIndex = i % brandPalette.colors.length;
+                bgColors.push(brandPalette.colors[colorIndex]);
+                borderColors.push(brandPalette.borders[colorIndex]);
+            }
+            
+            return { bgColors, borderColors };
+        }
+        
+        // 시장 점유율 데이터 (초기 샘플 데이터)
+        const initialColors = generateColors(5);
+        const marketShareData = {
+            labels: ['브랜드 A', '브랜드 B', '브랜드 C', '브랜드 D', '기타'],
+            datasets: [{
+                data: [35, 25, 20, 12, 8],
+                backgroundColor: initialColors.bgColors,
+                borderColor: initialColors.borderColors,
+                borderWidth: 2.5,
+                hoverOffset: 8
+            }]
+        };
+
+        // 시장 점유율 원형 차트 생성 (차트 3)
+        const ctx3 = document.getElementById('chart3').getContext('2d');
+        const chart3 = new Chart(ctx3, {
+            type: 'pie',
+            data: marketShareData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                animation: {
+                    animateRotate: true,
+                    animateScale: true,
+                    duration: 1000
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'bottom',
+                        labels: {
+                            color: '#475569',
+                            font: {
+                                size: 12,
+                                weight: '500'
+                            },
+                            padding: 15,
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            boxWidth: 12,
+                            boxHeight: 12
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                        titleColor: '#fff',
+                        bodyColor: '#fff',
+                        borderColor: 'rgba(99, 102, 241, 0.5)',
+                        borderWidth: 1,
+                        padding: 12,
+                        displayColors: true,
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.parsed || 0;
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((value / total) * 100).toFixed(1);
+                                return label + ': ' + value + '% (' + percentage + '%)';
+                            }
+                        }
+                    }
+                },
+                interaction: {
+                    intersect: false
+                }
+            }
+        });
+        
+        // 랜덤 판매 수치 추가 함수
+        function addRandomSale() {
+            // 랜덤 판매액 생성 (100~400 사이)
+            const randomSale = Math.floor(Math.random() * 300) + 100;
+            
+            // 월별 판매 데이터에 추가
+            monthlySales.push(randomSale);
+            months.push(monthCounter + '월');
+            monthCounter++;
+            
+            // 실시간 판매 데이터에 추가 (최근 20개만 유지)
+            realtimeSales.push(randomSale);
+            realtimeLabels.push(new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+            
+            // 실시간 데이터가 20개를 넘으면 오래된 데이터 제거
+            if (realtimeSales.length > 20) {
+                realtimeSales.shift();
+                realtimeLabels.shift();
+            }
+            
+            // 두 차트 모두 업데이트
+            updateCharts();
+        }
+        
+        // 실시간 업데이트 제어 변수
+        let updateInterval = null;
+        let isUpdating = true;
+        
+        // 실시간 업데이트 시작 함수
+        function startUpdate() {
+            if (!updateInterval) {
+                updateInterval = setInterval(addRandomSale, 3000);
+                isUpdating = true;
+            }
+        }
+        
+        // 실시간 업데이트 중지 함수
+        function stopUpdate() {
+            if (updateInterval) {
+                clearInterval(updateInterval);
+                updateInterval = null;
+                isUpdating = false;
+            }
+        }
+        
+        // 토글 버튼 기능
+        const toggleUpdateButton = document.getElementById('toggleUpdateButton');
+        
+        toggleUpdateButton.addEventListener('click', function() {
+            if (isUpdating) {
+                stopUpdate();
+                this.textContent = '재시작';
+                this.classList.add('paused');
+            } else {
+                startUpdate();
+                this.textContent = '일시중지';
+                this.classList.remove('paused');
+            }
+        });
+        
+        // 파일 업로드 기능 초기화
+        initializeFileUpload();
+        
+        // CSV 파일 로드
+        loadCSVData();
+        
+        // 실시간 업데이트는 CSV 데이터 기반으로 변경되어 비활성화
+        // startUpdate();
+
+        // PNG로 내보내기 기능
+        const exportButton = document.getElementById('exportButton');
+        
+        exportButton.addEventListener('click', async function() {
+            // 버튼 비활성화 및 로딩 상태 표시
+            exportButton.disabled = true;
+            exportButton.textContent = '내보내는 중...';
+            
+            try {
+                // 대시보드 컨테이너 선택
+                const container = document.querySelector('.container');
+                
+                // html2canvas를 사용하여 이미지 생성
+                const canvas = await html2canvas(container, {
+                    backgroundColor: '#f8fafc',
+                    scale: 2, // 고해상도를 위한 스케일
+                    logging: false,
+                    useCORS: true,
+                    allowTaint: true
+                });
+                
+                // Canvas를 Blob으로 변환
+                canvas.toBlob(function(blob) {
+                    // 다운로드 링크 생성
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = '대시보드_' + new Date().toISOString().slice(0, 19).replace(/:/g, '-') + '.png';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+                    
+                    // 버튼 상태 복원
+                    exportButton.disabled = false;
+                    exportButton.textContent = 'PNG로 내보내기';
+                }, 'image/png');
+            } catch (error) {
+                console.error('내보내기 오류:', error);
+                alert('이미지 내보내기에 실패했습니다. 다시 시도해주세요.');
+                exportButton.disabled = false;
+                exportButton.textContent = 'PNG로 내보내기';
+            }
+        });
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>인터렉티브 스토리 게임</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>인터렉티브 스토리</h1>
+        
+        <div class="story-box" id="storyBox">
+            <img id="storyImage" src="" alt="스토리 이미지" class="story-image">
+            <p id="storyText">여기에 이야기가 표시됩니다...</p>
+            <h2 id="endingText" class="ending-text"></h2>
+        </div>
+        
+        <div class="choices-container">
+            <button class="choice-btn" id="choice1">
+                선택 1
+            </button>
+            <button class="choice-btn" id="choice2">
+                선택 2
+            </button>
+            <button class="choice-btn restart-btn" id="restartBtn" style="display: none;">
+                다시하기
+            </button>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>인터렉티브 지도</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Leaflet MarkerCluster CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+        
+        #map {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+        
+        .control-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+            font-weight: 600;
+            display: block;
+            width: 100%;
+        }
+        
+        .btn:hover {
+            background-color: #45a049;
+        }
+        
+        .btn:active {
+            transform: scale(0.98);
+        }
+        
+        .btn-satellite {
+            background-color: #2196F3;
+            margin-top: 10px;
+        }
+        
+        .btn-satellite:hover {
+            background-color: #0b7dda;
+        }
+        
+        .info {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .search-container {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            display: flex;
+            gap: 10px;
+            min-width: 400px;
+            max-width: 600px;
+        }
+        
+        .search-input {
+            flex: 1;
+            padding: 10px 15px;
+            font-size: 14px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-family: inherit;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: #4CAF50;
+        }
+        
+        .btn-search {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        
+        .btn-search:hover {
+            background-color: #45a049;
+        }
+        
+        .search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border-radius: 5px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            margin-top: 5px;
+            max-height: 300px;
+            overflow-y: auto;
+            display: none;
+        }
+        
+        .search-results.active {
+            display: block;
+        }
+        
+        .search-result-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+            transition: background-color 0.2s;
+        }
+        
+        .search-result-item:hover {
+            background-color: #f5f5f5;
+        }
+        
+        .search-result-item:last-child {
+            border-bottom: none;
+        }
+        
+        .search-result-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+        }
+        
+        .search-result-details {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .search-loading {
+            padding: 12px 15px;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            min-width: 300px;
+        }
+        
+        .modal.active {
+            display: block;
+        }
+        
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .modal-input {
+            width: 100%;
+            padding: 12px;
+            font-size: 14px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        .modal-input:focus {
+            outline: none;
+            border-color: #4CAF50;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn-cancel {
+            background-color: #757575;
+            flex: 1;
+        }
+        
+        .btn-cancel:hover {
+            background-color: #616161;
+        }
+        
+        .btn-submit {
+            background-color: #4CAF50;
+            flex: 1;
+        }
+        
+        .btn-submit:hover {
+            background-color: #45a049;
+        }
+        
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            z-index: 1500;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal-overlay.active {
+            display: block;
+        }
+        
+        .pin-list {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            max-width: 300px;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        
+        .pin-list-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+        
+        .pin-item {
+            padding: 12px;
+            margin-bottom: 10px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            border-left: 3px solid #4CAF50;
+        }
+        
+        .pin-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .pin-item-memo {
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 5px;
+            word-break: break-word;
+        }
+        
+        .pin-item-location {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .btn-delete {
+            background-color: #f44336;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            font-size: 12px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+            font-weight: 500;
+        }
+        
+        .btn-delete:hover {
+            background-color: #da190b;
+        }
+        
+        .pin-list-empty {
+            text-align: center;
+            color: #999;
+            font-size: 14px;
+            padding: 20px;
+        }
+        
+        .category-select {
+            width: 100%;
+            padding: 12px;
+            font-size: 14px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        
+        .category-select:focus {
+            outline: none;
+            border-color: #4CAF50;
+        }
+        
+        .filter-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .filter-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .filter-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .filter-btn {
+            padding: 8px 16px;
+            font-size: 14px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            background-color: white;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        
+        .filter-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        
+        .filter-btn.active {
+            border-width: 3px;
+            font-weight: 600;
+        }
+        
+        .category-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 8px;
+            color: white;
+        }
+        
+        .custom-marker {
+            background: transparent;
+            border: none;
+        }
+        
+        .btn-export {
+            background-color: #FF9800;
+            margin-top: 10px;
+        }
+        
+        .btn-export:hover {
+            background-color: #F57C00;
+        }
+        
+        .btn-import {
+            background-color: #9C27B0;
+            margin-top: 10px;
+        }
+        
+        .btn-import:hover {
+            background-color: #7B1FA2;
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+        
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+        
+        .file-input-label {
+            display: block;
+            width: 100%;
+            padding: 12px 24px;
+            background-color: #9C27B0;
+            color: white;
+            text-align: center;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+        
+        .file-input-label:hover {
+            background-color: #7B1FA2;
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    
+    <!-- 검색창 -->
+    <div class="search-container">
+        <input type="text" class="search-input" id="searchInput" placeholder="지역을 검색하세요 (예: 서울, London, Paris)">
+        <button class="btn-search" id="searchBtn">검색</button>
+        <div class="search-results" id="searchResults"></div>
+    </div>
+    
+    <div class="control-panel">
+        <button class="btn" id="clearPinsBtn">핀지우기</button>
+        <button class="btn btn-satellite" id="toggleMapBtn">위성 이미지</button>
+        <button class="btn btn-export" id="exportBtn">JSON 내보내기</button>
+        <div class="file-input-wrapper">
+            <input type="file" id="importFile" accept=".json" style="display: none;">
+            <label for="importFile" class="file-input-label">JSON 가져오기</label>
+        </div>
+        <div class="info">지도를 클릭하여 핀을 추가하세요</div>
+    </div>
+    
+    <!-- 핀 리스트 -->
+    <div class="pin-list" id="pinList">
+        <div class="pin-list-title">핀 리스트</div>
+        <div id="pinListContent">
+            <div class="pin-list-empty">추가된 핀이 없습니다</div>
+        </div>
+    </div>
+    
+    <!-- 카테고리 필터 -->
+    <div class="filter-panel">
+        <div class="filter-title">카테고리 필터</div>
+        <div class="filter-buttons" id="filterButtons">
+            <button class="filter-btn active" data-category="all">전체</button>
+            <button class="filter-btn" data-category="red" style="border-color: #f44336; color: #f44336;">🔴 빨간색</button>
+            <button class="filter-btn" data-category="blue" style="border-color: #2196F3; color: #2196F3;">🔵 파란색</button>
+            <button class="filter-btn" data-category="green" style="border-color: #4CAF50; color: #4CAF50;">🟢 초록색</button>
+            <button class="filter-btn" data-category="yellow" style="border-color: #FFEB3B; color: #F9A825;">🟡 노란색</button>
+            <button class="filter-btn" data-category="purple" style="border-color: #9C27B0; color: #9C27B0;">🟣 보라색</button>
+            <button class="filter-btn" data-category="orange" style="border-color: #FF9800; color: #FF9800;">🟠 주황색</button>
+        </div>
+    </div>
+    
+    <!-- 메모 입력 모달 -->
+    <div class="modal-overlay" id="modalOverlay"></div>
+    <div class="modal" id="memoModal">
+        <div class="modal-title">메모 추가</div>
+        <select class="category-select" id="categorySelect">
+            <option value="red">🔴 빨간색</option>
+            <option value="blue">🔵 파란색</option>
+            <option value="green">🟢 초록색</option>
+            <option value="yellow">🟡 노란색</option>
+            <option value="purple">🟣 보라색</option>
+            <option value="orange">🟠 주황색</option>
+        </select>
+        <textarea class="modal-input" id="memoInput" placeholder="메모를 입력하세요..."></textarea>
+        <div class="modal-buttons">
+            <button class="btn btn-cancel" id="cancelBtn">취소</button>
+            <button class="btn btn-submit" id="submitBtn">추가</button>
+        </div>
+    </div>
+    
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Leaflet MarkerCluster JS -->
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    
+    <script>
+        // 지도 초기화 (런던 중심)
+        const map = L.map('map').setView([51.5074, -0.1278], 13);
+        
+        // 타일 레이어 생성
+        const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        });
+        
+        const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '© Esri',
+            maxZoom: 19
+        });
+        
+        // 기본 레이어 추가
+        osmLayer.addTo(map);
+        let currentLayer = osmLayer;
+        let isSatellite = false;
+        
+        // 마커 클러스터 그룹 생성
+        const markerClusterGroup = L.markerClusterGroup({
+            chunkedLoading: true,
+            maxClusterRadius: 50, // 클러스터링 반경
+            spiderfyOnMaxZoom: true, // 최대 줌에서 스파이더 효과
+            showCoverageOnHover: true, // 호버 시 커버리지 표시
+            zoomToBoundsOnClick: true // 클릭 시 확대
+        });
+        markerClusterGroup.addTo(map);
+        
+        // 카테고리 색상 정의
+        const categoryColors = {
+            red: '#f44336',
+            blue: '#2196F3',
+            green: '#4CAF50',
+            yellow: '#FFEB3B',
+            purple: '#9C27B0',
+            orange: '#FF9800'
+        };
+        
+        // 카테고리 이름 정의
+        const categoryNames = {
+            red: '빨간색',
+            blue: '파란색',
+            green: '초록색',
+            yellow: '노란색',
+            purple: '보라색',
+            orange: '주황색'
+        };
+        
+        // 색상별 마커 아이콘 생성 함수
+        function createColoredIcon(color) {
+            return L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="background-color: ${color}; width: 25px; height: 25px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
+                iconSize: [25, 25],
+                iconAnchor: [12, 25],
+                popupAnchor: [0, -25]
+            });
+        }
+        
+        // 핀 데이터를 저장할 배열 (객체 형태로 저장)
+        const pins = [];
+        let pinIdCounter = 0;
+        let clickedLocation = null;
+        let currentFilter = 'all';
+        
+        // 모달 요소
+        const modal = document.getElementById('memoModal');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const memoInput = document.getElementById('memoInput');
+        const categorySelect = document.getElementById('categorySelect');
+        const submitBtn = document.getElementById('submitBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const pinListContent = document.getElementById('pinListContent');
+        
+        // 검색 요소
+        const searchContainer = document.querySelector('.search-container');
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const searchResults = document.getElementById('searchResults');
+        
+        // 모달 열기
+        function openModal(lat, lng) {
+            clickedLocation = { lat, lng };
+            modal.classList.add('active');
+            modalOverlay.classList.add('active');
+            memoInput.value = '';
+            categorySelect.value = 'red'; // 기본값
+            memoInput.focus();
+        }
+        
+        // 모달 닫기
+        function closeModal() {
+            modal.classList.remove('active');
+            modalOverlay.classList.remove('active');
+            clickedLocation = null;
+        }
+        
+        // 핀 리스트 업데이트 함수
+        function updatePinList() {
+            const filteredPins = currentFilter === 'all' 
+                ? pins 
+                : pins.filter(pin => pin.category === currentFilter);
+            
+            if (filteredPins.length === 0) {
+                pinListContent.innerHTML = '<div class="pin-list-empty">표시할 핀이 없습니다</div>';
+                return;
+            }
+            
+            pinListContent.innerHTML = filteredPins.map(pin => {
+                const memoText = pin.memo || '(메모 없음)';
+                const categoryName = categoryNames[pin.category] || '알 수 없음';
+                const categoryColor = categoryColors[pin.category] || '#999';
+                return `
+                    <div class="pin-item" data-pin-id="${pin.id}" style="border-left-color: ${categoryColor};">
+                        <div class="pin-item-header">
+                            <strong>핀 #${pin.id}</strong>
+                            <button class="btn-delete" onclick="deletePin(${pin.id})">삭제</button>
+                        </div>
+                        <div class="pin-item-memo">${memoText}</div>
+                        <div style="font-size: 12px; color: ${categoryColor}; font-weight: 600; margin-top: 5px;">
+                            카테고리: ${categoryName}
+                        </div>
+                        <div class="pin-item-location">위도: ${pin.lat.toFixed(6)}, 경도: ${pin.lng.toFixed(6)}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        // 필터링 함수
+        function applyFilter(category) {
+            currentFilter = category;
+            
+            // 클러스터 그룹에서 모든 마커 제거
+            markerClusterGroup.clearLayers();
+            
+            // 필터에 맞는 핀만 클러스터 그룹에 추가
+            pins.forEach(pin => {
+                if (category === 'all' || pin.category === category) {
+                    markerClusterGroup.addLayer(pin.marker);
+                }
+            });
+            
+            // 필터 버튼 활성화 상태 업데이트
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.category === category) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            // 리스트 업데이트
+            updatePinList();
+        }
+        
+        // 핀 추가 함수
+        function addMarker(lat, lng, memo, category) {
+            const pinId = ++pinIdCounter;
+            addMarkerFromData(lat, lng, memo, category, pinId);
+            // 새로 추가된 핀의 팝업 열기
+            const lastPin = pins[pins.length - 1];
+            if (lastPin && lastPin.marker) {
+                lastPin.marker.openPopup();
+            }
+            updatePinList();
+        }
+        
+        // 핀 삭제 함수 (전역 함수로 만들어서 onclick에서 사용 가능하도록)
+        window.deletePin = function(pinId) {
+            const pinIndex = pins.findIndex(pin => pin.id === pinId);
+            if (pinIndex === -1) return;
+            
+            const pin = pins[pinIndex];
+            const memoText = pin.memo ? `"${pin.memo}"` : '이 핀';
+            
+            // 확인 창 표시
+            const confirmDelete = confirm(`정말로 ${memoText} 핀을 삭제하시겠습니까?`);
+            
+            if (confirmDelete) {
+                markerClusterGroup.removeLayer(pin.marker);
+                pins.splice(pinIndex, 1);
+                updatePinList();
+            }
+        };
+        
+        // 지도 클릭 이벤트 - 메모 입력 모달 표시
+        map.on('click', function(e) {
+            openModal(e.latlng.lat, e.latlng.lng);
+        });
+        
+        // 메모 추가 버튼 이벤트
+        submitBtn.addEventListener('click', function() {
+            if (clickedLocation) {
+                const memo = memoInput.value.trim();
+                const category = categorySelect.value;
+                addMarker(clickedLocation.lat, clickedLocation.lng, memo, category);
+                closeModal();
+            }
+        });
+        
+        // 취소 버튼 이벤트
+        cancelBtn.addEventListener('click', closeModal);
+        
+        // 오버레이 클릭 시 모달 닫기
+        modalOverlay.addEventListener('click', closeModal);
+        
+        // Enter 키로 제출 (Shift+Enter는 줄바꿈)
+        memoInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                submitBtn.click();
+            }
+        });
+        
+        // 핀지우기 버튼 이벤트 - 모든 핀 삭제
+        document.getElementById('clearPinsBtn').addEventListener('click', function() {
+            // 확인 창 표시
+            if (pins.length === 0) {
+                alert('삭제할 핀이 없습니다.');
+                return;
+            }
+            
+            const confirmDelete = confirm(`정말로 모든 핀(${pins.length}개)을 삭제하시겠습니까?`);
+            
+            if (confirmDelete) {
+                // 클러스터 그룹에서 모든 마커 제거
+                markerClusterGroup.clearLayers();
+                
+                // 배열 완전히 비우기
+                pins.length = 0;
+                pinIdCounter = 0; // ID 카운터도 리셋
+                
+                // 리스트 업데이트
+                updatePinList();
+            }
+        });
+        
+        // 지도 스타일 전환 버튼 이벤트
+        document.getElementById('toggleMapBtn').addEventListener('click', function() {
+            map.removeLayer(currentLayer);
+            
+            if (isSatellite) {
+                currentLayer = osmLayer;
+                isSatellite = false;
+                this.textContent = '위성 이미지';
+            } else {
+                currentLayer = satelliteLayer;
+                isSatellite = true;
+                this.textContent = '일반 지도';
+            }
+            
+            currentLayer.addTo(map);
+        });
+        
+        // 필터 버튼 이벤트
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const category = this.dataset.category;
+                applyFilter(category);
+            });
+        });
+        
+        // 지역 검색 함수
+        async function searchLocation(query) {
+            if (!query || query.trim() === '') {
+                alert('검색어를 입력하세요.');
+                return;
+            }
+            
+            searchResults.innerHTML = '<div class="search-loading">검색 중...</div>';
+            searchResults.classList.add('active');
+            
+            try {
+                // Nominatim API를 사용한 지역 검색
+                const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5&accept-language=ko`;
+                
+                const response = await fetch(url, {
+                    headers: {
+                        'User-Agent': 'Interactive Map Application'
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error('검색 요청 실패');
+                }
+                
+                const data = await response.json();
+                
+                if (data.length === 0) {
+                    searchResults.innerHTML = '<div class="search-loading">검색 결과가 없습니다.</div>';
+                    return;
+                }
+                
+                // 검색 결과 표시
+                searchResults.innerHTML = data.map((result, index) => {
+                    const displayName = result.display_name;
+                    const lat = parseFloat(result.lat);
+                    const lng = parseFloat(result.lon);
+                    
+                    return `
+                        <div class="search-result-item" data-lat="${lat}" data-lng="${lng}" data-index="${index}">
+                            <div class="search-result-name">${displayName}</div>
+                            <div class="search-result-details">위도: ${lat.toFixed(6)}, 경도: ${lng.toFixed(6)}</div>
+                        </div>
+                    `;
+                }).join('');
+                
+                // 검색 결과 클릭 이벤트
+                document.querySelectorAll('.search-result-item').forEach(item => {
+                    item.addEventListener('click', function() {
+                        const lat = parseFloat(this.dataset.lat);
+                        const lng = parseFloat(this.dataset.lng);
+                        
+                        // 지도를 해당 위치로 이동
+                        map.setView([lat, lng], 15);
+                        
+                        // 검색 결과 숨기기
+                        searchResults.classList.remove('active');
+                        searchInput.value = '';
+                        
+                        // 해당 위치에 임시 마커 표시 (선택사항)
+                        const tempMarker = L.marker([lat, lng], {
+                            icon: L.divIcon({
+                                className: 'temp-marker',
+                                html: '<div style="background-color: #FF5722; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>',
+                                iconSize: [20, 20],
+                                iconAnchor: [10, 20]
+                            })
+                        })
+                        .addTo(map)
+                        .bindPopup(`검색된 위치: ${this.querySelector('.search-result-name').textContent}`)
+                        .openPopup();
+                        
+                        // 3초 후 임시 마커 제거
+                        setTimeout(() => {
+                            map.removeLayer(tempMarker);
+                        }, 3000);
+                    });
+                });
+                
+            } catch (error) {
+                console.error('검색 오류:', error);
+                searchResults.innerHTML = '<div class="search-loading">검색 중 오류가 발생했습니다.</div>';
+            }
+        }
+        
+        // 검색 버튼 클릭 이벤트
+        searchBtn.addEventListener('click', function() {
+            const query = searchInput.value.trim();
+            if (query) {
+                searchLocation(query);
+            }
+        });
+        
+        // Enter 키로 검색
+        searchInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const query = searchInput.value.trim();
+                if (query) {
+                    searchLocation(query);
+                }
+            }
+        });
+        
+        // 검색창 외부 클릭 시 결과 숨기기
+        document.addEventListener('click', function(e) {
+            if (!searchContainer.contains(e.target)) {
+                searchResults.classList.remove('active');
+            }
+        });
+        
+        // JSON 내보내기 함수
+        function exportPinsToJSON() {
+            if (pins.length === 0) {
+                alert('내보낼 핀이 없습니다.');
+                return;
+            }
+            
+            // 마커 객체는 제외하고 데이터만 추출
+            const exportData = pins.map(pin => ({
+                id: pin.id,
+                lat: pin.lat,
+                lng: pin.lng,
+                memo: pin.memo,
+                category: pin.category
+            }));
+            
+            const jsonData = JSON.stringify(exportData, null, 2);
+            const blob = new Blob([jsonData], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `pins_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert(`${pins.length}개의 핀이 성공적으로 내보내졌습니다.`);
+        }
+        
+        // JSON 가져오기 함수
+        function importPinsFromJSON(file) {
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    const jsonData = JSON.parse(e.target.result);
+                    
+                    if (!Array.isArray(jsonData)) {
+                        alert('잘못된 JSON 형식입니다. 배열 형식이어야 합니다.');
+                        return;
+                    }
+                    
+                    if (jsonData.length === 0) {
+                        alert('가져올 핀이 없습니다.');
+                        return;
+                    }
+                    
+                    // 기존 핀과 병합할지 확인
+                    const shouldMerge = pins.length > 0 
+                        ? confirm(`현재 ${pins.length}개의 핀이 있습니다. 기존 핀과 병합하시겠습니까? (취소 시 기존 핀을 모두 삭제합니다)`)
+                        : false;
+                    
+                    if (!shouldMerge && pins.length > 0) {
+                        // 기존 핀 모두 삭제
+                        markerClusterGroup.clearLayers();
+                        pins.length = 0;
+                        pinIdCounter = 0;
+                    }
+                    
+                    // 최대 ID 찾기 (병합 시 ID 충돌 방지)
+                    const maxId = pins.length > 0 ? Math.max(...pins.map(p => p.id)) : 0;
+                    
+                    // JSON 데이터로부터 핀 생성
+                    let importedCount = 0;
+                    jsonData.forEach(pinData => {
+                        // 필수 필드 확인
+                        if (pinData.lat === undefined || pinData.lng === undefined || !pinData.category) {
+                            console.warn('필수 필드가 없는 핀 데이터를 건너뜁니다:', pinData);
+                            return;
+                        }
+                        
+                        // ID 재할당 (병합 시)
+                        const newId = shouldMerge ? maxId + importedCount + 1 : pinData.id;
+                        pinIdCounter = Math.max(pinIdCounter, newId);
+                        
+                        // 핀 추가
+                        addMarkerFromData(
+                            pinData.lat,
+                            pinData.lng,
+                            pinData.memo || '',
+                            pinData.category,
+                            newId
+                        );
+                        importedCount++;
+                    });
+                    
+                    // 필터 리셋 (전체 표시)
+                    applyFilter('all');
+                    
+                    alert(`${importedCount}개의 핀이 성공적으로 가져와졌습니다.`);
+                } catch (error) {
+                    alert('JSON 파일을 읽는 중 오류가 발생했습니다: ' + error.message);
+                    console.error('JSON 파싱 오류:', error);
+                }
+            };
+            
+            reader.onerror = function() {
+                alert('파일을 읽는 중 오류가 발생했습니다.');
+            };
+            
+            reader.readAsText(file);
+        }
+        
+        // 데이터로부터 핀 추가 함수 (ID 지정 가능)
+        function addMarkerFromData(lat, lng, memo, category, pinId) {
+            const categoryName = categoryNames[category] || '알 수 없음';
+            const popupContent = memo 
+                ? `<strong>메모:</strong><br>${memo}<br><br><strong>카테고리:</strong> ${categoryName}<br><br><small>위도: ${lat.toFixed(6)}<br>경도: ${lng.toFixed(6)}</small>`
+                : `<strong>카테고리:</strong> ${categoryName}<br><br><small>위도: ${lat.toFixed(6)}<br>경도: ${lng.toFixed(6)}</small>`;
+            
+            const iconColor = categoryColors[category] || '#999';
+            const icon = createColoredIcon(iconColor);
+            
+            const marker = L.marker([lat, lng], { icon: icon })
+                .bindPopup(popupContent);
+            
+            // 핀 정보를 객체로 저장
+            const pinData = {
+                id: pinId,
+                marker: marker,
+                lat: lat,
+                lng: lng,
+                memo: memo || '',
+                category: category
+            };
+            
+            pins.push(pinData);
+            
+            // 현재 필터에 맞게 클러스터 그룹에 추가
+            if (currentFilter === 'all' || currentFilter === category) {
+                markerClusterGroup.addLayer(marker);
+            }
+        }
+        
+        // JSON 내보내기 버튼 이벤트
+        document.getElementById('exportBtn').addEventListener('click', exportPinsToJSON);
+        
+        // JSON 가져오기 파일 입력 이벤트
+        document.getElementById('importFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                if (file.type !== 'application/json' && !file.name.endsWith('.json')) {
+                    alert('JSON 파일만 가져올 수 있습니다.');
+                    return;
+                }
+                importPinsFromJSON(file);
+                // 파일 입력 초기화 (같은 파일 다시 선택 가능하도록)
+                e.target.value = '';
+            }
+        });
+    </script>
+</body>
+</html>
+

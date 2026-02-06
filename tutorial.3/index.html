@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 컬러 팔레트 생성기</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AI 컬러 팔레트 생성기</h1>
+            <p class="subtitle">단어를 입력하면 AI가 컬러 팔레트를 생성해드립니다</p>
+        </header>
+
+        <div class="input-section">
+            <div class="input-wrapper">
+                <input 
+                    type="text" 
+                    id="wordInput" 
+                    placeholder="예: 바다, 숲, 일몰, 도시..."
+                    class="word-input"
+                >
+                <button id="generateBtn" class="generate-btn">생성</button>
+                <button id="shuffleBtn" class="shuffle-btn">셔플</button>
+            </div>
+        </div>
+
+        <div class="palette-section">
+            <div id="downloadSection" class="download-section" style="display: none;">
+                <button id="downloadBtn" class="download-btn">
+                    <span>📥</span> JSON 다운로드
+                </button>
+            </div>
+            <div id="paletteContainer" class="palette-container">
+                <p class="placeholder-text">위에서 단어를 입력하고 '생성' 버튼을 눌러주세요</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
+
